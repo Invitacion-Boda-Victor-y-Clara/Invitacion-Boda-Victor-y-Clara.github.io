@@ -7,8 +7,9 @@
 <title>Boda de Victor y Clara</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Parisienne&display=swap" rel="stylesheet">
 <style>
-:root{--fondo:#f6f1e7;--tinta:#2f3b30;--verde:#6f8269;--terracota:#b4633f}
+:root{--fondo:#f6f1e7;--tinta:#2f3b30;--verde:#6a6c44;--terracota:#8a6a24}
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 body{background:var(--fondo);color:var(--tinta);font:1.2rem/1.6 'Cormorant Garamond',Georgia,serif;text-align:center}
 h1,h2,.script{font-family:Parisienne,cursive;font-weight:400}
 h1{font-size:clamp(3rem,15vw,5.5rem);line-height:1.15;color:var(--terracota)}
@@ -106,9 +107,9 @@ input[type=radio]{accent-color:var(--terracota)}
     <p class="mini">Nos casamos</p>
     <h1 id="nombres"></h1>
     <svg viewBox="0 0 200 40" aria-hidden="true">
-      <path d="M10 20H190" stroke="#6f8269" fill="none"/>
+      <path d="M10 20H190" stroke="#6a6c44" fill="none"/>
       <g id="hojas"><ellipse cx="45" cy="13" rx="12" ry="4" transform="rotate(30 45 13)"/><ellipse cx="65" cy="27" rx="12" ry="4" transform="rotate(-30 65 27)"/><ellipse cx="155" cy="13" rx="12" ry="4" transform="rotate(-30 155 13)"/><ellipse cx="135" cy="27" rx="12" ry="4" transform="rotate(30 135 27)"/></g>
-      <circle cx="100" cy="20" r="7" style="fill:#b4633f"/>
+      <circle cx="100" cy="20" r="7" style="fill:#a8873f"/>
     </svg>
     <p id="fecha"></p>
     <p id="ciudad"></p>
@@ -152,11 +153,11 @@ input[type=radio]{accent-color:var(--terracota)}
     </div>
     <form id="rsvp">
       <p class="nota">¿Ya habías respondido? Rellénalo completo con el mismo nombre y apellidos y actualizaremos tu respuesta.</p>
-      <label>Nombre y apellidos<input name="nombre" required maxlength="120" autocomplete="name"></label>
       <fieldset><legend>¿Asistirás?</legend>
         <label class="op"><input type="radio" name="asiste" value="Sí" required> ¡Allí estaré!</label>
         <label class="op"><input type="radio" name="asiste" value="No"> No podré ir</label>
       </fieldset>
+      <label id="campoNombre" hidden>Nombre y apellidos<input name="nombre" required maxlength="120" autocomplete="name"></label>
       <div id="extra" hidden>
         <label>Nombre y apellidos de tu pareja o acompañante<input name="pareja" maxlength="120"></label>
         <label>¿Cuántos niños vienen?<input name="ninos" type="number" min="0" max="10" value="0" inputmode="numeric"></label>
@@ -164,10 +165,10 @@ input[type=radio]{accent-color:var(--terracota)}
         <label>Alergias o intolerancias (indica de quién)<textarea name="alergias" rows="2" maxlength="600"></textarea></label>
         <label>Una canción que no puede faltar<input name="cancion" maxlength="200"></label>
       </div>
-      <label>¿Algo que queráis decirnos?<textarea name="mensaje" rows="2" maxlength="600"></textarea></label>
+      <label id="campoMensaje" hidden>¿Algo que queráis decirnos?<textarea name="mensaje" rows="2" maxlength="600"></textarea></label>
       <input name="web" class="trampa" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="nota">Usaremos estos datos solo para organizar la boda.</p>
-      <button class="boton" id="enviar">Enviar confirmación</button>
+      <p class="nota" id="aviso" hidden>Usaremos estos datos solo para organizar la boda.</p>
+      <button class="boton" id="enviar" hidden>Enviar confirmación</button>
     </form>
     <p id="estado" role="status"></p>
   </section>
@@ -213,7 +214,9 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
 let id = guardada?.id || nuevoId();
 
 const ajustar = () => {
-  $("extra").hidden = form.asiste.value !== "Sí";
+  const respuesta = form.asiste.value;
+  $("campoNombre").hidden = $("aviso").hidden = $("enviar").hidden = !respuesta;
+  $("extra").hidden = $("campoMensaje").hidden = respuesta !== "Sí";
   $("campoNinos").hidden = !(Number(form.ninos.value) > 0);
 };
 form.addEventListener("change", ajustar);
@@ -224,7 +227,7 @@ function mostrarHecho(nota) {
   const despedida = d.asiste === "Sí"
     ? (varios ? "¡Os esperamos allí!" : "¡Te esperamos allí!")
     : "Sentimos que no puedas venir. ¡Te echaremos de menos!";
-  $("hechoTexto").textContent = `${d.nombre}, ya tenemos tu respuesta. ¿Quieres cambiar algo?`;
+  $("hechoTexto").textContent = `${d.nombre}, ya has realizado el cuestionario. ¿Quieres modificar algo?`;
   $("despedida").textContent = despedida;
   $("hecho").hidden = false;
   form.hidden = true;
@@ -253,8 +256,10 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   const estado = $("estado");
   const datos = new FormData(form);
-  if (datos.get("asiste") !== "Sí") ["pareja","ninos","datosNinos","alergias","cancion"].forEach(k => datos.delete(k));
+  if (datos.get("asiste") !== "Sí") ["pareja","ninos","datosNinos","alergias","cancion","mensaje"].forEach(k => datos.delete(k));
   datos.set("id", id);
+  const respuesta = datos.get("asiste");
+  datos.set("asiste", respuesta.toUpperCase());   // en la hoja: SÍ / NO
   $("enviar").disabled = true;
   estado.textContent = "Enviando…";
   try {
@@ -264,6 +269,7 @@ form.addEventListener("submit", async e => {
     }
     const copia = Object.fromEntries(datos);
     delete copia.id; delete copia.web;
+    copia.asiste = respuesta;
     guardada = {id, datos: copia};
     try { localStorage.setItem(CLAVE, JSON.stringify(guardada)); } catch {}
     mostrarHecho(enPrevia ? "Simulación de la vista previa: no se ha enviado nada a la hoja." : "¡Recibido! Muchas gracias.");
