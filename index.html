@@ -148,7 +148,6 @@ input[type=radio]{accent-color:var(--terracota)}
     <div id="hecho" hidden>
       <p id="hechoTexto"></p>
       <button type="button" class="boton" id="modificar">Modificar mi respuesta</button>
-      <button type="button" class="boton claro" id="otra">Confirmar por otra persona</button>
       <p id="despedida" class="script"></p>
     </div>
     <form id="rsvp">
@@ -185,7 +184,7 @@ const boda = {
   celebracion: "El Coto",
   limite: "1 de noviembre de 2027",
   mapaIglesia: "https://maps.app.goo.gl/tnbLg6ZTuccDVq2z6",
-  mapaCelebracion: "https://maps.app.goo.gl/4bAxXCnmiv9uQyJe9",
+  mapaCelebracion: "https://share.google/78arvYXRyBWPn1aJ3",
   envio: "https://script.google.com/macros/s/AKfycbxWfd6qOHylbjt-_CYGTKNyQar5VIe09FstuRlBmCYDsnUx9G3z60kDTgAdr1q5ngCaqA/exec"
 };
 // ======================================
@@ -223,9 +222,8 @@ form.addEventListener("change", ajustar);
 
 function mostrarHecho(nota) {
   const d = guardada.datos;
-  const varios = d.pareja || Number(d.ninos) > 0;
   const despedida = d.asiste === "Sí"
-    ? (varios ? "¡Os esperamos allí!" : "¡Te esperamos allí!")
+    ? "¡Allí os esperamos!"
     : "Sentimos que no puedas venir. ¡Te echaremos de menos!";
   $("hechoTexto").textContent = `${d.nombre}, ya has realizado el cuestionario. ¿Quieres modificar algo?`;
   $("despedida").textContent = despedida;
@@ -242,15 +240,6 @@ $("modificar").onclick = () => {
   $("enviar").textContent = "Guardar cambios";
   $("estado").textContent = "";
 };
-$("otra").onclick = () => {
-  id = nuevoId();
-  form.reset();
-  ajustar();
-  $("hecho").hidden = true;
-  form.hidden = false;
-  $("enviar").textContent = "Enviar confirmación";
-  $("estado").textContent = "";
-};
 
 form.addEventListener("submit", async e => {
   e.preventDefault();
@@ -265,7 +254,13 @@ form.addEventListener("submit", async e => {
   try {
     if (!enPrevia) {
       const r = await fetch(boda.envio, {method: "POST", body: new URLSearchParams(datos)});
-      if (!(await r.json()).ok) throw new Error();
+      const res = await r.json();
+      if (res.motivo === "repetido") {
+        estado.textContent = "Ya hay una respuesta vuestra registrada (tuya o de tu pareja). Si necesitáis cambiarla, escribidnos.";
+        $("enviar").disabled = false;
+        return;
+      }
+      if (!res.ok) throw new Error();
     }
     const copia = Object.fromEntries(datos);
     delete copia.id; delete copia.web;
