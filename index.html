@@ -70,7 +70,7 @@ form{display:grid;gap:1.1rem;text-align:left;max-width:460px;margin:1.5rem auto 
 form>*,#extra>*{min-width:0}
 #extra{display:grid;gap:1.1rem}
 label{display:block}
-input:not([type=radio]),textarea{display:block;width:100%;font:inherit;color:var(--tinta);background:#fffdf8;border:1px solid var(--verde);border-radius:12px;padding:.6rem .8rem;margin-top:.3rem}
+input,textarea,select{display:block;width:100%;font:inherit;color:var(--tinta);background:#fffdf8;border:1px solid var(--verde);border-radius:12px;padding:.6rem .8rem;margin-top:.3rem}
 fieldset{border:0}
 .op{display:inline-block;margin-right:1.2rem}
 input[type=radio]{accent-color:var(--terracota)}
@@ -290,22 +290,17 @@ main .rev.espera.arriba{translate:0 -24px}
     </div>
     <form id="rsvp">
       <p class="nota">¿Ya habías respondido? Rellénalo completo con el mismo nombre y apellidos y actualizaremos tu respuesta.</p>
-      <fieldset><legend>¿Asistirás?</legend>
-        <label class="op"><input type="radio" name="asiste" value="Sí" required> ¡Allí estaré!</label>
-        <label class="op"><input type="radio" name="asiste" value="No"> No podré ir</label>
-      </fieldset>
+      <label>¿Asistirás?<select name="asiste" required><option value="" disabled selected>Elige una opción</option><option value="Sí">¡Allí estaré!</option><option value="No">No podré ir</option></select></label>
       <label id="campoNombre" hidden>Nombre y apellidos<input name="nombre" required maxlength="120" autocomplete="name"></label>
       <div id="extra" hidden>
         <label>Nombre y apellidos de tu pareja o acompañante<input name="pareja" maxlength="120"></label>
-        <label>¿Cuántos niños vienen?<input name="ninos" type="number" min="0" max="10" value="0" inputmode="numeric"></label>
+        <label>¿Cuántos niños vienen?<input name="ninos" type="number" min="0" max="10" inputmode="numeric"></label>
         <label id="campoNinos" hidden>Nombre, apellidos y edad de cada niño<textarea name="datosNinos" rows="3" maxlength="600"></textarea></label>
         <fieldset><legend>Tu menú <button type="button" class="ver-menu" id="verMenu" aria-haspopup="dialog">(Ver menú)</button></legend>
-          <label class="op"><input type="radio" name="menu" value="Carne"> Carne</label>
-          <label class="op"><input type="radio" name="menu" value="Pescado"> Pescado</label>
+          <select name="menu" aria-label="Tu menú"><option value="" disabled selected>Elige carne o pescado</option><option value="Carne">Carne</option><option value="Pescado">Pescado</option></select>
         </fieldset>
         <fieldset id="campoMenuPareja" hidden><legend>Menú de tu pareja o acompañante</legend>
-          <label class="op"><input type="radio" name="menuPareja" value="Carne"> Carne</label>
-          <label class="op"><input type="radio" name="menuPareja" value="Pescado"> Pescado</label>
+          <select name="menuPareja" aria-label="Menú de tu pareja o acompañante"><option value="" disabled selected>Elige carne o pescado</option><option value="Carne">Carne</option><option value="Pescado">Pescado</option></select>
         </fieldset>
         <label>Alergias o intolerancias (indica de quién)<textarea name="alergias" rows="2" maxlength="600"></textarea></label>
         <label>Una canción que no puede faltar<input name="cancion" maxlength="200"></label>
@@ -373,8 +368,8 @@ const ajustar = () => {
   $("extra").hidden = $("campoMensaje").hidden = respuesta !== "Sí";
   const conPareja = form.pareja.value.trim() !== "";
   $("campoMenuPareja").hidden = !conPareja;
-  form.menu[0].required = respuesta === "Sí";
-  form.menuPareja[0].required = respuesta === "Sí" && conPareja;
+  form.menu.required = respuesta === "Sí";
+  form.menuPareja.required = respuesta === "Sí" && conPareja;
   $("campoNinos").hidden = !(Number(form.ninos.value) > 0);
 };
 form.addEventListener("change", ajustar);
@@ -393,6 +388,7 @@ function mostrarHecho(nota) {
 $("modificar").onclick = () => {
   form.reset();
   for (const [campo, valor] of Object.entries(guardada.datos)) if (form.elements[campo]) form.elements[campo].value = valor;
+  if (form.ninos.value === "0") form.ninos.value = "";
   ajustar();
   $("hecho").hidden = true;
   form.hidden = false;
@@ -406,6 +402,7 @@ form.addEventListener("submit", async e => {
   const datos = new FormData(form);
   if (datos.get("asiste") !== "Sí") ["pareja","ninos","datosNinos","menu","menuPareja","alergias","cancion","mensaje"].forEach(k => datos.delete(k));
   if (!String(datos.get("pareja") || "").trim()) datos.delete("menuPareja");
+  if (datos.get("asiste") === "Sí" && !datos.get("ninos")) datos.set("ninos", "0");   // en blanco = 0 niños
   datos.set("id", id);
   const respuesta = datos.get("asiste");
   datos.set("asiste", respuesta.toUpperCase());   // en la hoja: SÍ / NO
