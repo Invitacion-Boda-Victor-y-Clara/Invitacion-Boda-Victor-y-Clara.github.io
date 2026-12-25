@@ -190,8 +190,15 @@ main .horarios .momento.rev{transition:opacity .9s ease,translate .9s ease}
 main .rev.espera{opacity:0;translate:0 24px}
 main .rev.espera.arriba{translate:0 -24px}
 #musica{position:fixed;z-index:10;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid #c8ae6e;background:#fffdf8ee;color:var(--verde);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0003}
-#musica svg{width:28px;height:28px;margin:0;display:block}
-#musica.sonando svg{animation:girar 2.4s linear infinite}
+#musica>svg{width:28px;height:28px;margin:0;display:block}
+#musica.sonando>svg{animation:girar 5s linear infinite}
+.notita{position:absolute;left:50%;top:0;width:15px;height:15px;margin-left:-7px;opacity:0;pointer-events:none;color:var(--verde)}
+.notita svg{width:100%;height:100%;margin:0;display:block;fill:currentColor}
+#musica.sonando .notita{animation:subir 3s ease-out infinite}
+#musica.sonando .notita:nth-of-type(2){animation-delay:1s;--lado:-16px}
+#musica.sonando .notita:nth-of-type(3){animation-delay:2s;--lado:4px}
+@keyframes subir{0%{opacity:0;transform:translate(0,4px) scale(.6)}15%{opacity:1}60%{opacity:.85}100%{opacity:0;transform:translate(var(--lado,15px),-62px) scale(1) rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.notita{display:none}}
 @keyframes girar{to{transform:rotate(-360deg)}}
 #musica:not(.sonando)::after{content:"";position:absolute;left:50%;top:50%;width:50px;height:1.5px;background:var(--verde);transform:translate(-50%,-50%) rotate(45deg)}
 #reiniciar{position:fixed;z-index:10;left:calc(76px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid #c8ae6e;background:#fffdf8ee;color:var(--verde);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0003}
@@ -558,7 +565,7 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
 }
 </script>
 <audio id="cancion" src="cancion.mp3" preload="auto" loop></audio>
-<button type="button" id="musica" aria-label="Poner música" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="18.5" rx="3.6" ry="2.8" transform="rotate(-18 6 18.5)"/><ellipse cx="17" cy="16.5" rx="3.6" ry="2.8" transform="rotate(-18 17 16.5)"/><path d="M8 18.2V6L20.4 3v13.2h-1.6V8.2L9.6 10.4v7.8z"/></svg></button>
+<button type="button" id="musica" aria-label="Poner música" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="18.5" rx="3.6" ry="2.8" transform="rotate(-18 6 18.5)"/><ellipse cx="17" cy="16.5" rx="3.6" ry="2.8" transform="rotate(-18 17 16.5)"/><path d="M8 18.2V6L20.4 3v13.2h-1.6V8.2L9.6 10.4v7.8z"/></svg><span class="notita" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="9" cy="18" rx="4.2" ry="3.2" transform="rotate(-20 9 18)"/><path d="M11.6 17.4V3h1.6c.4 3 5.2 3.8 5.2 8 0 1.3-.4 2.4-1 3.2.6-3.6-2-4.7-4.2-5.2v8.4z"/></svg></span><span class="notita" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="9" cy="18" rx="4.2" ry="3.2" transform="rotate(-20 9 18)"/><path d="M11.6 17.4V3h1.6c.4 3 5.2 3.8 5.2 8 0 1.3-.4 2.4-1 3.2.6-3.6-2-4.7-4.2-5.2v8.4z"/></svg></span><span class="notita" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="9" cy="18" rx="4.2" ry="3.2" transform="rotate(-20 9 18)"/><path d="M11.6 17.4V3h1.6c.4 3 5.2 3.8 5.2 8 0 1.3-.4 2.4-1 3.2.6-3.6-2-4.7-4.2-5.2v8.4z"/></svg></span></button>
 <button type="button" id="reiniciar" aria-label="Escuchar desde el principio" title="Desde el principio" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.900"/><path d="M6 2.500v4h4"/></svg></button>
 <script>
 (() => {
