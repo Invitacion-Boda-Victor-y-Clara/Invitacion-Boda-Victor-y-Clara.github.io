@@ -72,6 +72,7 @@ form>*,#extra>*{min-width:0}
 label{display:block}
 input,textarea,select{display:block;width:100%;font:inherit;color:var(--tinta);background:#fffdf8;border:1px solid var(--verde);border-radius:12px;padding:.6rem .8rem;margin-top:.3rem}
 fieldset{border:0}
+#iban{font-size:clamp(.8rem,3.7vw,1.2rem);font-weight:700;user-select:all;border:1px solid #c8ae6e;border-radius:14px;background:#fffdf8;padding:.8rem .4rem;margin:.6rem 0}
 .unico{border:2px solid #c8ae6e;outline:2px solid var(--terracota);border-radius:14px;background:var(--terracota);color:#fff;padding:.7rem .8rem;font-size:1rem;font-weight:600;line-height:1.4;text-align:center;box-shadow:0 4px 12px #0002}
 .unico b{display:block;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.2rem}
 .unico strong{display:block;font-size:1.15rem;line-height:1.3;margin-bottom:.2rem}
@@ -286,6 +287,19 @@ main .rev.espera.arriba{translate:0 -24px}
     </div>
   </section>
 
+  <section id="detalle">
+    <h2>Un detalle</h2>
+    <p>Nos hace muchísima ilusión celebrar este día con vosotros. Vuestra compañía es, sin duda, el mejor regalo.</p>
+    <p style="margin-top:.8rem">Y si además os apetece tener un detalle con nosotros, os dejamos la forma más cómoda de hacerlo.</p>
+    <p style="margin-top:1.2rem"><button type="button" class="boton claro" id="verCuenta" aria-expanded="false" aria-controls="cuenta">Tener un detalle</button></p>
+    <div id="cuenta" hidden>
+      <p class="mini">Victor y Clara</p>
+      <p id="iban">ESXX XXXX XXXX XXXX XXXX XXXX</p>
+      <p><button type="button" class="boton" id="copiarIban">Copiar IBAN</button></p>
+      <p id="copiado" role="status"></p>
+    </div>
+  </section>
+
   <section>
     <h2>¿Vienes?</h2>
     <p>Confírmanos antes del <span id="limite"></span></p>
@@ -474,6 +488,26 @@ $("calendario").onclick = () => {
   a.href = URL.createObjectURL(new Blob([ics], {type:"text/calendar"}));
   a.download = "boda.ics";
   a.click();
+};
+</script>
+<script>
+document.getElementById("verCuenta").onclick = e => {
+  const c = document.getElementById("cuenta"); c.hidden = !c.hidden;
+  e.currentTarget.setAttribute("aria-expanded", !c.hidden);
+  e.currentTarget.textContent = c.hidden ? "Tener un detalle" : "Ocultar";
+};
+document.getElementById("copiarIban").onclick = () => {
+  const iban = document.getElementById("iban"), aviso = document.getElementById("copiado");
+  const texto = iban.textContent.replace(/ /g, "");
+  const bien = () => aviso.textContent = "IBAN copiado. Ya podéis pegarlo en la app de vuestro banco.";
+  const mal = () => { getSelection().selectAllChildren(iban); aviso.textContent = "No se ha podido copiar. Mantened pulsado el número para copiarlo."; };
+  // Primero el método clásico, que funciona en casi todos los navegadores; si no, el moderno
+  const caja = document.createElement("textarea");
+  caja.value = texto; caja.readOnly = true; caja.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.appendChild(caja); caja.focus({preventScroll: true}); caja.select(); caja.setSelectionRange(0, texto.length);
+  let copiado = false; try { copiado = document.execCommand("copy"); } catch (e) {}
+  caja.remove();
+  if (copiado) bien(); else if (navigator.clipboard) navigator.clipboard.writeText(texto).then(bien, mal); else mal();
 };
 </script>
 <script>
