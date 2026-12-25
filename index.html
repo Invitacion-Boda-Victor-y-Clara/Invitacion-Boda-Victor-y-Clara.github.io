@@ -72,6 +72,18 @@ form>*,#extra>*{min-width:0}
 label{display:block}
 input,textarea,select{display:block;width:100%;font:inherit;color:var(--tinta);background:#fffdf8;border:1px solid var(--verde);border-radius:12px;padding:.6rem .8rem;margin-top:.3rem}
 fieldset{border:0}
+.dedica{display:grid;grid-template-columns:1.15fr 1fr;gap:.8rem;align-items:center;margin-top:.8rem}
+.dedica .letra{font-family:Parisienne,cursive;font-size:clamp(1.15rem,5.4vw,1.6rem);line-height:1.45;margin:0}
+.dedica .letra span{display:block;margin-top:.6rem;color:var(--terracota)}
+.marco{margin:0;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;border:6px solid #fff;outline:1px solid #c8ae6e;background:#6a6c4422;box-shadow:0 8px 20px #0002;transform:rotate(2deg);font-size:.95rem;color:var(--verde)}
+.marco svg{width:38px;height:38px;margin:0;fill:none;stroke:currentColor;stroke-width:1.5}
+.marco img{width:100%;height:100%;object-fit:cover}
+.fotos{display:flex;gap:.5rem;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;margin-top:.8rem}
+.fotos::-webkit-scrollbar{display:none}
+.fotos figure{flex:0 0 calc((100% - 1rem) / 3);min-width:0;margin:0;aspect-ratio:3/4;scroll-snap-align:start;display:grid;place-items:center;border-radius:12px;overflow:hidden;border:1px solid #c8ae6e;background:#6a6c4422;color:var(--verde);font-size:.95rem}
+.fotos img{width:100%;height:100%;object-fit:cover}
+.pasar{display:flex;align-items:center;justify-content:space-between;margin-top:.8rem}
+.pasar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--verde);background:var(--verde);color:#fff;font:700 1.8rem/1 Georgia,serif;padding:0 0 .25rem;cursor:pointer}
 #iban{font-size:clamp(.8rem,3.7vw,1.2rem);font-weight:700;user-select:all;border:1px solid #c8ae6e;border-radius:14px;background:#fffdf8;padding:.8rem .4rem;margin:.6rem 0}
 .unico{border:2px solid #c8ae6e;outline:2px solid var(--terracota);border-radius:14px;background:var(--terracota);color:#fff;padding:.7rem .8rem;font-size:1rem;font-weight:600;line-height:1.4;text-align:center;box-shadow:0 4px 12px #0002}
 .unico b{display:block;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.2rem}
@@ -267,6 +279,15 @@ main .rev.espera.arriba{translate:0 -24px}
     <p style="margin-top:2rem"><button class="boton" id="calendario">Guardar en el calendario</button></p>
   </section>
 
+  <section id="dedicatoria">
+    <h2>Para vosotros</h2>
+    <div class="dedica">
+      <!-- Cuando tengamos vuestra letra, se sustituye este texto por la imagen -->
+      <p class="letra">Queridos todos: gracias por acompañarnos en cada paso. No imaginamos este día sin vosotros. ¡Os queremos!<span>Victor &amp; Clara</span></p>
+      <figure class="marco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.6-2.2h6.8L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><figcaption>Vuestra foto</figcaption></figure>
+    </div>
+  </section>
+
   <section id="nuestroDia">
     <h2>Nuestro día</h2>
     <p>Horarios aproximados</p>
@@ -291,19 +312,6 @@ main .rev.espera.arriba{translate:0 -24px}
     <div class="infantil">
       <h2>Menú infantil</h2>
       <ul><li>Lagrimitas de pollo con patatas fritas y mini pizzas o hamburguesa de cerdo y ternera</li><li>Helado</li><li>Refrescos</li></ul>
-    </div>
-  </section>
-
-  <section id="detalle">
-    <h2>Un detalle</h2>
-    <p>Nos hace muchísima ilusión celebrar este día con vosotros. Vuestra compañía es, sin duda, el mejor regalo.</p>
-    <p style="margin-top:.8rem">Y si además os apetece tener un detalle con nosotros, os dejamos la forma más cómoda de hacerlo.</p>
-    <p style="margin-top:1.2rem"><button type="button" class="boton claro" id="verCuenta" aria-expanded="false" aria-controls="cuenta">Tener un detalle</button></p>
-    <div id="cuenta" hidden>
-      <p class="mini">Victor y Clara</p>
-      <p id="iban">ESXX XXXX XXXX XXXX XXXX XXXX</p>
-      <p><button type="button" class="boton" id="copiarIban">Copiar IBAN</button></p>
-      <p id="copiado" role="status"></p>
     </div>
   </section>
 
@@ -340,6 +348,29 @@ main .rev.espera.arriba{translate:0 -24px}
       <button class="boton" id="enviar" hidden>Enviar confirmación</button>
     </form>
     <p id="estado" role="status"></p>
+  </section>
+  <section id="detalle">
+    <h2>Un detalle</h2>
+    <p>Nos hace muchísima ilusión celebrar este día con vosotros. Vuestra compañía es, sin duda, el mejor regalo.</p>
+    <p style="margin-top:.8rem">Y si además os apetece tener un detalle con nosotros, os dejamos la forma más cómoda de hacerlo.</p>
+    <p style="margin-top:1.2rem"><button type="button" class="boton claro" id="verCuenta" aria-expanded="false" aria-controls="cuenta">Tener un detalle</button></p>
+    <div id="cuenta" hidden>
+      <p class="mini">Victor y Clara</p>
+      <p id="iban">ESXX XXXX XXXX XXXX XXXX XXXX</p>
+      <p><button type="button" class="boton" id="copiarIban">Copiar IBAN</button></p>
+      <p id="copiado" role="status"></p>
+    </div>
+  </section>
+  <section id="galeria">
+    <h2>Nuestros momentos</h2>
+    <div class="galeria">
+      <div class="fotos" tabindex="0" aria-label="Galería de fotos"></div>
+      <div class="pasar">
+        <button type="button" aria-label="Foto anterior">&#8249;</button>
+        <span class="guia">Desliza para ver más</span>
+        <button type="button" aria-label="Foto siguiente">&#8250;</button>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -516,6 +547,35 @@ document.getElementById("copiarIban").onclick = () => {
   caja.remove();
   if (copiado) bien(); else if (navigator.clipboard) navigator.clipboard.writeText(texto).then(bien, mal); else mal();
 };
+</script>
+<script>
+(() => {
+  // Poner aquí las fotos, por ejemplo ["galeria/1.jpg", "galeria/2.jpg"]. Vacío = recuadros de ejemplo.
+  const FOTOS = [];
+  const lista = FOTOS.length ? FOTOS : Array(8).fill("");
+  const pista = document.querySelector("#galeria .fotos"), n = lista.length;
+  // Tres copias seguidas: al acercarse a un extremo se salta a la copia central sin que se note
+  for (let vuelta = 0; vuelta < 3; vuelta++) lista.forEach((src, i) => {
+    const f = document.createElement("figure");
+    if (src) { const img = document.createElement("img"); img.src = src; img.alt = "Foto " + (i + 1); img.loading = "lazy"; f.appendChild(img); }
+    else f.textContent = "Foto " + (i + 1);
+    if (vuelta !== 1) f.setAttribute("aria-hidden", "true");
+    pista.appendChild(f);
+  });
+  const paso = () => pista.children[1].offsetLeft - pista.children[0].offsetLeft;
+  const saltar = x => pista.scrollTo({left: x, behavior: "instant"});
+  let colocada = false, espera;
+  const centrar = () => {
+    const una = paso() * n, x = pista.scrollLeft;
+    if (x < una * .5) saltar(x + una); else if (x >= una * 1.5) saltar(x - una);
+  };
+  const colocar = () => { if (!colocada && pista.clientWidth) { saltar(paso() * n); colocada = true; } };
+  if ("ResizeObserver" in window) new ResizeObserver(colocar).observe(pista);
+  colocar();
+  pista.addEventListener("scroll", () => { clearTimeout(espera); espera = setTimeout(centrar, 140); }, {passive: true});
+  document.querySelectorAll("#galeria .pasar button").forEach((b, i) =>
+    b.onclick = () => { centrar(); pista.scrollBy({left: i ? paso() : -paso(), behavior: "smooth"}); });
+})();
 </script>
 <script>
 // Menú en ventana emergente, sin salir del formulario
