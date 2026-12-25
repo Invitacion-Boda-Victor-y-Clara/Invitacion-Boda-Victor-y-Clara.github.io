@@ -188,7 +188,8 @@ main .rev.espera.arriba{translate:0 -24px}
 #musica{position:fixed;z-index:10;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid #c8ae6e;background:#fffdf8ee;color:var(--verde);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0003}
 #musica svg{width:28px;height:28px;margin:0;display:block}
 #musica.sonando svg{animation:girar 2.4s linear infinite}
-@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes girar{to{transform:rotate(-360deg)}}
+#musica:not(.sonando)::after{content:"";position:absolute;left:50%;top:50%;width:50px;height:1.5px;background:var(--verde);transform:translate(-50%,-50%) rotate(45deg)}
 @keyframes latido{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
