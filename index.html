@@ -123,7 +123,6 @@ section{background:#fdfaf2ee;border:1px solid #c8ae6e;border-radius:22px;margin:
 /* Horarios animados */
 .horarios{position:relative;width:100%;max-width:460px;margin:1.2rem auto 0;aspect-ratio:560/1070}
 .horarios .momento{position:absolute;inset:0;transition:opacity .9s,transform .9s;pointer-events:none}
-.horarios .momento.espera{opacity:0;transform:translateY(24px)}
 .horarios .p{position:absolute;display:block;max-width:none}
 .horarios .arbol{background-size:1600% 100%;animation:viento 1.7s steps(16) infinite}
 .horarios .copa{background-size:1200% 100%;animation:liquido 1.5s steps(12) infinite,brindis 3s ease-in-out infinite alternate;transform-origin:50% 100%}
@@ -182,6 +181,14 @@ section h2::after,#ventanaMenu h2::after{content:"";display:block;width:110px;he
 .carta-menu .infantil h2::after,.carta-menu .infantil h3::before{display:none}
 .carta-menu h2+h3{margin-top:.8rem}
 .carta-menu h2+h3::before{display:none}
+main .rev{transition:opacity .9s ease,translate .9s ease}
+main .horarios .momento.rev{transition:opacity .9s ease,translate .9s ease}
+main .rev.espera{opacity:0;translate:0 24px}
+main .rev.espera.arriba{translate:0 -24px}
+#musica{position:fixed;z-index:10;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:1px solid #c8ae6e;background:#fffdf8ee;color:var(--verde);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0003}
+#musica svg{width:28px;height:28px;margin:0;display:block}
+#musica.sonando svg{animation:girar 2.4s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
 @keyframes latido{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -461,17 +468,6 @@ $("calendario").onclick = () => {
 };
 </script>
 <script>
-// Cada momento del día aparece al llegar a él
-if ("IntersectionObserver" in window) {
-  const ver = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) { document.getElementById(e.target.dataset.para).classList.remove("espera"); ver.unobserve(e.target); }
-  }), {rootMargin: "0px 0px -12% 0px"});
-  document.querySelectorAll(".horarios .marca").forEach(m => {
-    document.getElementById(m.dataset.para).classList.add("espera"); ver.observe(m);
-  });
-}
-</script>
-<script>
 // Menú en ventana emergente, sin salir del formulario
 {
   const ventana = document.getElementById("ventanaMenu");
@@ -486,6 +482,55 @@ if ("IntersectionObserver" in window) {
   ventana.addEventListener("click", e => { if (e.target === ventana) cerrar(); });
   ventana.addEventListener("cancel", e => { e.preventDefault(); cerrar(); });
 }
+</script>
+<script>
+if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const sobre = document.getElementById("sobre"), destino = new Map();
+  // Qué elementos aparecen: se entra en las cajas que agrupan varias cosas
+  const recorrer = el => [...el.children].forEach(h => {
+    if (h.matches(".horarios")) h.querySelectorAll(".marca").forEach(m => destino.set(m, document.getElementById(m.dataset.para)));
+    else if (h.matches(".lugares, .lugares>div, ul, form, #extra, #hecho, .infantil")) recorrer(h);
+    else if (!h.matches(".trampa, input[type=hidden]")) destino.set(h, h);
+  });
+  document.querySelectorAll("main>section").forEach(recorrer);
+  destino.forEach(el => el.classList.add("rev", "espera"));
+  const entra = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && sobre.classList.contains("fuera")) destino.get(e.target).classList.remove("espera", "arriba");
+  }), {rootMargin: "0px 0px -30px 0px"});
+  const sale = new IntersectionObserver(es => es.forEach(e => {
+    const el = destino.get(e.target);
+    if (e.isIntersecting || el.contains(document.activeElement)) return;
+    el.classList.toggle("arriba", e.boundingClientRect.top < 0);
+    el.classList.add("espera");
+  }));
+  const vigilar = () => destino.forEach((el, t) => { entra.unobserve(t); entra.observe(t); sale.observe(t); });
+  let abierto = false;
+  new MutationObserver(() => {
+    const ahora = sobre.classList.contains("fuera");
+    if (ahora === abierto) return;
+    abierto = ahora;
+    if (ahora) vigilar(); else destino.forEach(el => { el.classList.add("espera"); el.classList.remove("arriba"); });
+  }).observe(sobre, {attributes: true, attributeFilter: ["class"]});
+  vigilar();
+}
+</script>
+<audio id="cancion" src="cancion.mp3" preload="auto" loop></audio>
+<button type="button" id="musica" aria-label="Poner música" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="18.5" rx="3.6" ry="2.8" transform="rotate(-18 6 18.5)"/><ellipse cx="17" cy="16.5" rx="3.6" ry="2.8" transform="rotate(-18 17 16.5)"/><path d="M8 18.2V6L20.4 3v13.2h-1.6V8.2L9.6 10.4v7.8z"/></svg></button>
+<script>
+(() => {
+  const audio = document.getElementById("cancion"), boton = document.getElementById("musica");
+  const pintar = suena => {
+    boton.classList.toggle("sonando", suena);
+    boton.setAttribute("aria-pressed", suena);
+    boton.setAttribute("aria-label", suena ? "Parar la música" : "Poner música");
+  };
+  const empezar = () => { audio.currentTime = 0; audio.play().catch(() => pintar(false)); };
+  audio.addEventListener("playing", () => pintar(true));
+  audio.addEventListener("pause", () => pintar(false));
+  // Los móviles solo dejan sonar tras un toque: empieza al pulsar el sello
+  document.getElementById("sello").addEventListener("click", () => { boton.hidden = false; if (audio.paused) empezar(); });
+  boton.addEventListener("click", () => audio.paused ? empezar() : audio.pause());
+})();
 </script>
 </body>
 </html>
