@@ -72,6 +72,9 @@ form>*,#extra>*{min-width:0}
 label{display:block}
 input,textarea,select{display:block;width:100%;font:inherit;color:var(--tinta);background:#fffdf8;border:1px solid var(--verde);border-radius:12px;padding:.6rem .8rem;margin-top:.3rem}
 fieldset{border:0}
+.unico{border:2px solid #c8ae6e;outline:2px solid var(--terracota);border-radius:14px;background:var(--terracota);color:#fff;padding:.7rem .8rem;font-size:1rem;font-weight:600;line-height:1.4;text-align:center;box-shadow:0 4px 12px #0002}
+.unico b{display:block;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.2rem}
+.unico strong{display:block;font-size:1.15rem;line-height:1.3;margin-bottom:.2rem}
 .op{display:inline-block;margin-right:1.2rem}
 input[type=radio]{accent-color:var(--terracota)}
 :focus-visible{outline:2px solid var(--terracota);outline-offset:2px}
@@ -190,6 +193,9 @@ main .rev.espera.arriba{translate:0 -24px}
 #musica.sonando svg{animation:girar 2.4s linear infinite}
 @keyframes girar{to{transform:rotate(-360deg)}}
 #musica:not(.sonando)::after{content:"";position:absolute;left:50%;top:50%;width:50px;height:1.5px;background:var(--verde);transform:translate(-50%,-50%) rotate(45deg)}
+#reiniciar{position:fixed;z-index:10;left:calc(76px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border-radius:50%;border:1px solid #c8ae6e;background:#fffdf8ee;color:var(--verde);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0003}
+#reiniciar[hidden]{display:none}
+#reiniciar svg{width:24px;height:24px;margin:0;display:block;fill:none}
 @keyframes latido{50%{transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -289,11 +295,13 @@ main .rev.espera.arriba{translate:0 -24px}
       <p id="despedida" class="script"></p>
     </div>
     <form id="rsvp">
+      <p class="unico"><b>⚠ Muy importante</b><strong>Una sola respuesta por pareja o familia.</strong> Quien la rellene, que incluya a su pareja y a los niños.</p>
       <p class="nota">¿Ya habías respondido? Rellénalo completo con el mismo nombre y apellidos y actualizaremos tu respuesta.</p>
       <label>¿Asistirás?<select name="asiste" required><option value="" disabled selected>Elige una opción</option><option value="Sí">¡Allí estaré!</option><option value="No">No podré ir</option></select></label>
       <label id="campoNombre" hidden>Nombre y apellidos<input name="nombre" required maxlength="120" autocomplete="name"></label>
       <div id="extra" hidden>
-        <label>Nombre y apellidos de tu pareja o acompañante<input name="pareja" maxlength="120"></label>
+        <label>¿Vienes con pareja o acompañante?<select name="conPareja"><option value="" disabled selected>Elige una opción</option><option value="Sí">Sí</option><option value="No">No</option></select></label>
+        <label id="campoPareja" hidden>Nombre y apellidos de tu pareja o acompañante<input name="pareja" maxlength="120"></label>
         <label>¿Cuántos niños vienen?<input name="ninos" type="number" min="0" max="10" inputmode="numeric"></label>
         <label id="campoNinos" hidden>Nombre, apellidos y edad de cada niño<textarea name="datosNinos" rows="3" maxlength="600"></textarea></label>
         <fieldset><legend>Tu menú <button type="button" class="ver-menu" id="verMenu" aria-haspopup="dialog">(Ver menú)</button></legend>
@@ -366,8 +374,10 @@ const ajustar = () => {
   const respuesta = form.asiste.value;
   $("campoNombre").hidden = $("aviso").hidden = $("enviar").hidden = !respuesta;
   $("extra").hidden = $("campoMensaje").hidden = respuesta !== "Sí";
-  const conPareja = form.pareja.value.trim() !== "";
-  $("campoMenuPareja").hidden = !conPareja;
+  const conPareja = form.conPareja.value === "Sí";
+  $("campoPareja").hidden = $("campoMenuPareja").hidden = !conPareja;
+  form.conPareja.required = respuesta === "Sí";
+  form.pareja.required = respuesta === "Sí" && conPareja;
   form.menu.required = respuesta === "Sí";
   form.menuPareja.required = respuesta === "Sí" && conPareja;
   $("campoNinos").hidden = !(Number(form.ninos.value) > 0);
@@ -389,6 +399,7 @@ $("modificar").onclick = () => {
   form.reset();
   for (const [campo, valor] of Object.entries(guardada.datos)) if (form.elements[campo]) form.elements[campo].value = valor;
   if (form.ninos.value === "0") form.ninos.value = "";
+  if (guardada.datos.asiste === "Sí" && !guardada.datos.conPareja) form.conPareja.value = guardada.datos.pareja ? "Sí" : "No";
   ajustar();
   $("hecho").hidden = true;
   form.hidden = false;
@@ -400,8 +411,8 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   const estado = $("estado");
   const datos = new FormData(form);
-  if (datos.get("asiste") !== "Sí") ["pareja","ninos","datosNinos","menu","menuPareja","alergias","cancion","mensaje"].forEach(k => datos.delete(k));
-  if (!String(datos.get("pareja") || "").trim()) datos.delete("menuPareja");
+  if (datos.get("asiste") !== "Sí") ["conPareja","pareja","ninos","datosNinos","menu","menuPareja","alergias","cancion","mensaje"].forEach(k => datos.delete(k));
+  if (datos.get("conPareja") !== "Sí") { datos.delete("pareja"); datos.delete("menuPareja"); }
   if (datos.get("asiste") === "Sí" && !datos.get("ninos")) datos.set("ninos", "0");   // en blanco = 0 niños
   datos.set("id", id);
   const respuesta = datos.get("asiste");
@@ -514,6 +525,7 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
 </script>
 <audio id="cancion" src="cancion.mp3" preload="auto" loop></audio>
 <button type="button" id="musica" aria-label="Poner música" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="18.5" rx="3.6" ry="2.8" transform="rotate(-18 6 18.5)"/><ellipse cx="17" cy="16.5" rx="3.6" ry="2.8" transform="rotate(-18 17 16.5)"/><path d="M8 18.2V6L20.4 3v13.2h-1.6V8.2L9.6 10.4v7.8z"/></svg></button>
+<button type="button" id="reiniciar" aria-label="Escuchar desde el principio" title="Desde el principio" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.900"/><path d="M6 2.500v4h4"/></svg></button>
 <script>
 (() => {
   const audio = document.getElementById("cancion"), boton = document.getElementById("musica");
@@ -522,9 +534,11 @@ if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: re
     boton.setAttribute("aria-pressed", suena);
     boton.setAttribute("aria-label", suena ? "Parar la música" : "Poner música");
   };
-  const empezar = () => { audio.currentTime = 0; audio.play().catch(() => pintar(false)); };
-  audio.addEventListener("playing", () => pintar(true));
-  audio.addEventListener("pause", () => pintar(false));
+  const empezar = () => { audio.play().catch(() => pintar(false)); };   // sigue por donde iba
+  const reiniciar = document.getElementById("reiniciar");
+  audio.addEventListener("playing", () => { pintar(true); reiniciar.hidden = true; });
+  audio.addEventListener("pause", () => { pintar(false); reiniciar.hidden = false; });
+  reiniciar.addEventListener("click", () => { audio.currentTime = 0; empezar(); });
   // Los móviles solo dejan sonar tras un toque: empieza al pulsar el sello
   document.getElementById("sello").addEventListener("click", () => { boton.hidden = false; if (audio.paused) empezar(); });
   boton.addEventListener("click", () => audio.paused ? empezar() : audio.pause());
