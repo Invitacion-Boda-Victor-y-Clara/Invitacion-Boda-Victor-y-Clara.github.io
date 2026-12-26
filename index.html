@@ -132,6 +132,10 @@ section{background:#fdfaf2ee;border:1px solid #c8ae6e;border-radius:22px;margin:
 #sobre>p.mini{position:relative;top:min(1.8rem,4vh)}
 .tarjeta .mini.fecha{margin-top:1.1rem}
 .tarjeta .mini.fecha{margin-top:2rem;font-size:1.32rem}
+/* Botón «Cómo llegar» centrado entre texto y dibujo; aire entre ceremonia y celebración */
+.lugares .boton{margin-top:1.2rem}
+.lugares .dibujo{margin-top:1.2rem}
+@media (max-width:599px){.lugares{gap:4rem}}
 @media (max-width:360px){.tarjeta .mini{font-size:1.05rem}.tarjeta .mini.fecha{margin-top:1.2rem;font-size:1.1rem}}
 /* Nombres en el centro exacto de la tarjeta; arriba y abajo a la misma distancia */
 .tarjeta .mini{position:absolute;left:0;right:0;top:11%;padding-left:.2em}
@@ -317,7 +321,7 @@ main .rev.espera.arriba{translate:0 -24px}
 
   <section>
     <h2>¿Vienes?</h2>
-    <p>Confírmanos antes del <span id="limite"></span></p>
+    <p id="plazo">Confírmanos antes del <span id="limite"></span></p>
     <div id="hecho" hidden>
       <p id="hechoTexto"></p>
       <button type="button" class="boton" id="modificar">Modificar mi respuesta</button>
@@ -439,11 +443,12 @@ form.addEventListener("change", ajustar);
 function mostrarHecho(nota) {
   const d = guardada.datos;
   const despedida = d.asiste === "Sí"
-    ? "¡Allí os esperamos!"
+    ? (d.pareja ? "¡Allí os esperamos!" : "¡Allí te esperamos!")
     : "Sentimos que no puedas venir. ¡Te echaremos de menos!";
   $("hechoTexto").textContent = `${d.nombre}, ya has realizado el cuestionario. ¿Quieres modificar algo?`;
   $("despedida").textContent = despedida;
   $("hecho").hidden = false;
+  $("plazo").hidden = true;   // quien ya ha contestado no necesita el recordatorio
   form.hidden = true;
   $("estado").textContent = nota || "";
 }
