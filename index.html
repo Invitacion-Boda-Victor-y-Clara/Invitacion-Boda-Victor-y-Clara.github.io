@@ -2,6 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>:root{color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--fondo:#f6f1e7;--tinta:#2f3b30;--verde:#6a6c44;--terracota:#8a6a24}}
+input,select,textarea,button,dialog{color-scheme:only light}</style>
 <script>(function(){var c=new URLSearchParams(location.search).get("i");
 window.ponerFoto=window.ponerFoto||function(img,n){img.src="fotos/"+n};
 if(c&&!window.pedido){window.pedido=fetch("https://script.google.com/macros/s/AKfycbxWfd6qOHylbjt-_CYGTKNyQar5VIe09FstuRlBmCYDsnUx9G3z60kDTgAdr1q5ngCaqA/exec?i="+encodeURIComponent(c)).then(function(r){return r.json()});window.pedido.catch(function(){})}})()</script>
@@ -534,7 +539,7 @@ html:has(#sobre:not(.fuera)){overflow:hidden;overscroll-behavior:none}
   var b64 = function (t) { t = atob(t.replace(/-/g, "+").replace(/_/g, "/")); var a = new Uint8Array(t.length); for (var k = 0; k < t.length; k++) a[k] = t.charCodeAt(k); return a; };
   var cifrado = b64(document.getElementById("datos").textContent.trim());
   var codigo = new URLSearchParams(location.search).get("i");
-  var delEnlace = (/[#&]k=([\w-]{22})/.exec(location.hash) || [])[1];
+  var delEnlace = (/[?&#]k=([\w-]{22})/.exec(location.search + location.hash) || [])[1];
   var guardada = null;
   try { guardada = localStorage.getItem("llave"); } catch (e) {}
 
@@ -561,16 +566,18 @@ html:has(#sobre:not(.fuera)){overflow:hidden;overscroll-behavior:none}
     tapa.style.cssText = "position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:24px;text-align:center;background:radial-gradient(circle at 50% 40%,#fffdf8,#e6dece)";
     var decir = function (t) { tapa.innerHTML = '<p style="font:2.6rem/1.2 Parisienne,cursive;color:#6a6c44">Victor &amp; Clara</p><p style="max-width:20rem">' + t + "</p>"; };
     var ajena = "Esta invitación es personal. Ábrela desde el enlace que te hemos enviado.";
-    document.body.appendChild(tapa);
-    if (!codigo || !window.pedido) return decir(ajena);
-    // Enlaces enviados antes del cifrado: la llave se pide una vez y se vuelve a cargar
-    decir("Preparando tu invitación…");
+    if (!codigo || !window.pedido) { document.body.appendChild(tapa); return decir(ajena); }
+    // Enlaces sin llave (antiguos): se ve el sobre, sin avisos, mientras se pide la llave
+    var espera = document.createElement("div");
+    espera.style.cssText = "position:fixed;inset:0;z-index:100";
+    document.body.appendChild(espera);
+    var fallo = function (t) { document.body.appendChild(tapa); decir(t); };
     window.pedido.then(function (res) {
-      if (!res.ok) return decir(ajena);
-      if (!res.clave) return decir("Estamos actualizando la invitación. Vuelve a probar en un rato.");
-      try { localStorage.setItem("llave", res.clave); } catch (e) { return decir(ajena); }
+      if (!res.ok) return fallo(ajena);
+      if (!res.clave) return fallo("Estamos actualizando la invitación. Vuelve a probar en un rato.");
+      try { localStorage.setItem("llave", res.clave); } catch (e) { return fallo(ajena); }
       location.reload();
-    }, function () { decir("No hemos podido cargar tu invitación. Comprueba la conexión y vuelve a abrir el enlace."); });
+    }, function () { fallo("No hemos podido cargar tu invitación. Comprueba la conexión y vuelve a abrir el enlace."); });
     return;
   }
 
