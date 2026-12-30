@@ -847,26 +847,34 @@ form.addEventListener("submit", async e => {
   datos.set("alergias", [...deAdultos, ...conNombre].join("\n"));
   [...datos.keys()].filter(c => /^nino(Nombre|Alergia)/.test(c)).forEach(c => datos.delete(c));
   datos.set("datosNinos", ninos.join("\n"));
-  $("enviar").disabled = true;
-  estado.textContent = "Enviando…";
+  // La pantalla de "contestado" sale al momento; "¡Recibido!" solo cuando la hoja lo confirma
+  const antes = invitacion.respuesta, quien = invitacion;
+  const provisional = Object.fromEntries(datos);
+  const viene = provisional.v1 === "Sí" || provisional.v2 === "Sí";
+  provisional.ninos = viene ? Number(provisional.ninos) || 0 : 0;
+  delete provisional.i; delete provisional.web;
+  const centrar = el => el.scrollIntoView({behavior: "smooth", block: "center"});
+  $("enviar").disabled = $("modificar").disabled = true;
+  quien.respuesta = provisional;
+  mostrarHecho("Enviando vuestra respuesta…".replace("vuestra", quien.nombres.length > 1 ? "vuestra" : "tu"));
+  centrar($("hecho").closest("section"));
   try {
-    let respuesta;
-    if (enPrevia) {
-      respuesta = Object.fromEntries(datos);
-      const viene = respuesta.v1 === "Sí" || respuesta.v2 === "Sí";
-      respuesta.ninos = viene ? Number(respuesta.ninos) || 0 : 0;
-      delete respuesta.i; delete respuesta.web;
-    } else {
-      const res = await (await fetch(boda.envio, {method: "POST", body: new URLSearchParams(datos)})).json();
+    if (!enPrevia) {
+      const res = await (await fetch(boda.envio, {method: "POST", body: new URLSearchParams(datos), keepalive: true})).json();
       if (!res.ok) throw new Error();
-      respuesta = res.respuesta;
+      quien.respuesta = res.respuesta;
     }
-    invitacion.respuesta = respuesta;
-    mostrarHecho(enPrevia ? "Simulación de la vista previa: no se ha enviado nada a la hoja." : "¡Recibido! Muchas gracias.");
+    if (invitacion === quien) estado.textContent = enPrevia ? "Simulación de la vista previa: no se ha enviado nada a la hoja." : "¡Recibido! Muchas gracias.";
   } catch {
+    // No ha llegado: vuelve el formulario, con lo que habían elegido, para reintentar
+    quien.respuesta = antes;
+    $("hecho").hidden = true;
+    form.hidden = false;
+    $("plazo").hidden = !!antes;
     estado.textContent = "No hemos podido confirmar el envío. Inténtalo de nuevo o avísanos.";
+    centrar(estado);
   }
-  $("enviar").disabled = false;
+  $("enviar").disabled = $("modificar").disabled = false;
 });
 
 // En la vista previa no hay enlace personal: se elige entre invitaciones de ejemplo
