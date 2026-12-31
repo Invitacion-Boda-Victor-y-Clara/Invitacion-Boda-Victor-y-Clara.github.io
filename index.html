@@ -853,11 +853,9 @@ form.addEventListener("submit", async e => {
   const viene = provisional.v1 === "Sí" || provisional.v2 === "Sí";
   provisional.ninos = viene ? Number(provisional.ninos) || 0 : 0;
   delete provisional.i; delete provisional.web;
-  const centrar = el => el.scrollIntoView({behavior: "smooth", block: "center"});
   $("enviar").disabled = $("modificar").disabled = true;
   quien.respuesta = provisional;
-  mostrarHecho("Enviando vuestra respuesta…".replace("vuestra", quien.nombres.length > 1 ? "vuestra" : "tu"));
-  centrar($("hecho").closest("section"));
+  const cambiado = cambiarSuave(form, () => mostrarHecho("Enviando vuestra respuesta…".replace("vuestra", quien.nombres.length > 1 ? "vuestra" : "tu")));
   try {
     if (!enPrevia) {
       const res = await (await fetch(boda.envio, {method: "POST", body: new URLSearchParams(datos), keepalive: true})).json();
@@ -868,14 +866,51 @@ form.addEventListener("submit", async e => {
   } catch {
     // No ha llegado: vuelve el formulario, con lo que habían elegido, para reintentar
     quien.respuesta = antes;
-    $("hecho").hidden = true;
-    form.hidden = false;
-    $("plazo").hidden = !!antes;
-    estado.textContent = "No hemos podido confirmar el envío. Inténtalo de nuevo o avísanos.";
-    centrar(estado);
+    await cambiado;
+    await cambiarSuave($("hecho"), () => {
+      $("hecho").hidden = true;
+      form.hidden = false;
+      $("plazo").hidden = !!antes;
+      estado.textContent = "No hemos podido confirmar el envío. Inténtalo de nuevo o avísanos.";
+    }, estado);
   }
   $("enviar").disabled = $("modificar").disabled = false;
 });
+
+// Cambia lo que se ve en "¿Venís?" sin saltos: se desvanece, y la altura y la pantalla se mueven a la vez
+function cambiarSuave(sale, cambio, mirar) {
+  const sec = $("hecho").closest("section");
+  const tramo = (ms, paso) => new Promise(fin => {
+    const t0 = performance.now();
+    const cuadro = t => { const k = Math.min(1, Math.max(0, (t - t0) / ms)); paso(k); k < 1 ? requestAnimationFrame(cuadro) : fin(); };
+    requestAnimationFrame(cuadro);
+  });
+  return tramo(220, k => sale.style.opacity = 1 - k).then(() => {
+    const alto0 = sec.offsetHeight, y0 = scrollY;
+    sec.style.boxSizing = "border-box";
+    sec.style.overflow = "hidden";
+    cambio();
+    sale.style.opacity = "";
+    const alto1 = sec.offsetHeight;
+    // destino: la sección centrada (o su principio arriba, si no cabe); con "mirar", ese texto en el centro
+    const y1 = Math.max(0, mirar
+      ? mirar.getBoundingClientRect().top + scrollY - innerHeight / 2
+      : sec.getBoundingClientRect().top + scrollY - Math.max(16, (innerHeight - alto1) / 2));
+    const entra = [...sec.children].filter(e => !e.hidden && e.tagName !== "H2");
+    entra.forEach(e => e.style.opacity = 0);
+    sec.style.height = alto0 + "px";
+    scrollTo({top: y0, behavior: "instant"});
+    return tramo(850, k => {
+      const s = k < .5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;   // arranca y frena suave
+      sec.style.height = alto0 + (alto1 - alto0) * s + "px";
+      entra.forEach(e => e.style.opacity = s);
+      scrollTo({top: y0 + (y1 - y0) * s, behavior: "instant"});
+    }).then(() => {
+      sec.style.height = sec.style.overflow = sec.style.boxSizing = "";
+      entra.forEach(e => e.style.opacity = "");
+    });
+  });
+}
 
 // En la vista previa no hay enlace personal: se elige entre invitaciones de ejemplo
 if (enPrevia && window.EJEMPLOS) {
