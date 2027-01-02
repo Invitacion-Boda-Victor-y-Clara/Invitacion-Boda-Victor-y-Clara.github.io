@@ -1226,7 +1226,18 @@ if ("IntersectionObserver" in window) {
     el.classList.toggle("arriba", e.boundingClientRect.top < 0);
     el.classList.add("espera");
   }));
-  const vigilar = () => destino.forEach((el, t) => { entra.unobserve(t); entra.observe(t); sale.observe(t); });
+  // Lo que va justo debajo de la foto ya asoma en la primera pantalla: espera a que se empiece a bajar
+  const primera = document.querySelector("main>.portada~section");
+  const abajo = [...destino.values()].filter(el => primera && primera.contains(el));
+  const alBajar = () => {
+    if (!sobre.classList.contains("fuera")) return;
+    abajo.forEach(el => {
+      if (scrollY <= 30) { el.classList.add("espera"); el.classList.remove("arriba"); }
+      else if (el.getBoundingClientRect().top < innerHeight * .84 && el.getBoundingClientRect().bottom > 0) el.classList.remove("espera", "arriba");
+    });
+  };
+  addEventListener("scroll", alBajar, {passive: true});
+  const vigilar = () => { destino.forEach((el, t) => { entra.unobserve(t); if (!abajo.includes(el)) entra.observe(t); sale.observe(t); }); alBajar(); };
   let abierto = false;
   new MutationObserver(() => {
     const ahora = sobre.classList.contains("fuera");
