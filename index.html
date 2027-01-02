@@ -246,6 +246,10 @@ main .rev{transition:opacity .9s ease,translate .9s ease}
 main .horarios .momento.rev{transition:opacity .9s ease,translate .9s ease}
 main .rev.espera{opacity:0;translate:0 24px}
 main .rev.espera.arriba{translate:0 -24px}
+/* Justo debajo de la foto: animación completa desde cero (el iPhone se saltaba la transición del título) */
+main .rev.tarde{transition:none;will-change:opacity,transform}
+main .rev.tarde:not(.espera){animation:entrar .9s ease both}
+@keyframes entrar{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 #musica{position:fixed;z-index:10;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:42px;height:42px;border-radius:50%;border:1px solid #c8ae6e;background:#fffdf8ee;color:var(--verde);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 4px 14px #0003}
 #musica>svg{width:22px;height:22px;margin:0;display:block}
 #musica.sonando>svg{animation:girar 5s linear infinite}
@@ -415,6 +419,9 @@ main .portada,.cartel{background:#5d84ce}
 /* Nombres de la tarjeta un poco más grandes */
 .tarjeta b{font-size:calc(var(--u)*48)!important}
 .tarjeta em{font-size:calc(var(--u)*30)}
+/* Avisos un poco más grandes */
+#sobre.listo>#pie{font-size:min(5.4vw,1.4rem);letter-spacing:.1em;padding-left:.1em}
+html body #galeria .guia{font-size:1.3rem;padding:0 .4rem;line-height:1.25;font-weight:600;text-wrap:balance}
 </style>
 </head>
 <body>
@@ -1120,10 +1127,10 @@ document.getElementById("copiarIban").onclick = () => {
     img.alt = "Foto " + (i + 1); img.decoding = "async"; img.draggable = false;
     img.style.objectPosition = "50% 60%";
     minis.push([img, nombre]); f.appendChild(img);
-    f.onclick = () => abrirVisor(i);
+    f.onclick = () => abrirVisor(i, f.querySelector("img"));
     if (vuelta !== 1) f.setAttribute("aria-hidden", "true");
     else { f.tabIndex = 0; f.setAttribute("role", "button"); f.setAttribute("aria-label", "Ver la foto " + (i + 1) + " en grande");
-      f.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirVisor(i); } }; }
+      f.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirVisor(i, f.querySelector("img")); } }; }
     pista.appendChild(f);
   });
   // Se cargan cuando ya está la portada, para no retrasarla
@@ -1135,7 +1142,18 @@ document.getElementById("copiarIban").onclick = () => {
 
   // Visor a pantalla completa: se pasa deslizando o con las flechas
   let visor = null;
-  function abrirVisor(indice) {
+  const quieta = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // De la miniatura a la foto grande (y al revés): mueve y escala la grande para que coincida con la pequeña
+  const desde = (mini, grande) => {
+    const a = mini.getBoundingClientRect(), b = grande.getBoundingClientRect();
+    return "translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," + (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" + a.width / b.width + "," + a.height / b.height + ")";
+  };
+  const fondo = (caja, ms, al) => {
+    const pasos = [{backgroundColor: "rgba(20,22,14,0)"}, {backgroundColor: "rgba(20,22,14,.62)"}];
+    caja.animate(al ? pasos.reverse() : pasos, {duration: ms, easing: "ease", fill: "both"});
+    caja.querySelectorAll("button,.num").forEach(e => e.animate(al ? [{opacity: 1}, {opacity: 0}] : [{opacity: 0}, {opacity: 1}], {duration: ms, fill: "both"}));
+  };
+  function abrirVisor(indice, mini) {
     if (visor) return;
     const caja = document.createElement("div"); caja.id = "visor";
     caja.setAttribute("role", "dialog"); caja.setAttribute("aria-modal", "true"); caja.setAttribute("aria-label", "Fotos");
@@ -1165,7 +1183,17 @@ document.getElementById("copiarIban").onclick = () => {
     try { history.pushState({visor: 1}, ""); conHistorial = true; } catch (e) {}
     const quitar = () => {
       removeEventListener("keydown", teclas); removeEventListener("resize", girar); removeEventListener("popstate", quitar);
-      caja.remove(); raiz.style.overflow = antes; scrollTo({top: y, behavior: "instant"}); visor = null;
+      raiz.style.overflow = antes; scrollTo({top: y, behavior: "instant"}); visor = null;
+      if (quieta || !caja.animate) return caja.remove();
+      // la foto que se está viendo vuelve a su hueco del carrusel, si está a la vista
+      const grande = tira.children[Math.round(tira.scrollLeft / ancho())].firstChild, marco = pista.getBoundingClientRect();
+      const destino = [...pista.children].filter((f, k) => k % n === actual).map(f => f.querySelector("img"))
+        .find(m => { const r = m.getBoundingClientRect(), x = r.left + r.width / 2; return x > marco.left && x < marco.right && r.bottom > 0 && r.top < innerHeight; });
+      caja.style.pointerEvents = "none";
+      fondo(caja, 300, true);
+      grande.animate(destino ? [{transform: "none"}, {transform: desde(destino, grande)}] : [{transform: "none", opacity: 1}, {transform: "scale(.85)", opacity: 0}],
+        {duration: 300, easing: "cubic-bezier(.4,0,.2,1)", fill: "both"});
+      setTimeout(() => caja.remove(), 310);
     };
     // el botón "atrás" del móvil cierra la foto en vez de salir de la invitación
     function cerrar() { if (conHistorial) { conHistorial = false; history.back(); } else quitar(); }
@@ -1173,6 +1201,12 @@ document.getElementById("copiarIban").onclick = () => {
     caja.querySelector(".cerrar").onclick = cerrar;
     caja.querySelector(".cerrar").focus({preventScroll: true});
     visor = caja;
+    if (mini && !quieta && caja.animate) {
+      const grande = tira.children[n + indice].firstChild;
+      if (mini.currentSrc) grande.src = mini.currentSrc;   // la misma imagen, para que no crezca un hueco vacío
+      fondo(caja, 380);
+      grande.animate([{transform: desde(mini, grande)}, {transform: "none"}], {duration: 380, easing: "cubic-bezier(.2,.7,.2,1)"});
+    }
   }
   const paso = () => pista.children[1].offsetLeft - pista.children[0].offsetLeft;
   const saltar = x => pista.scrollTo({left: x, behavior: "instant"});
@@ -1229,11 +1263,12 @@ if ("IntersectionObserver" in window) {
   // Lo que va justo debajo de la foto ya asoma en la primera pantalla: espera a que se empiece a bajar
   const primera = document.querySelector("main>.portada~section");
   const abajo = [...destino.values()].filter(el => primera && primera.contains(el));
+  abajo.forEach(el => el.classList.add("tarde"));
   const alBajar = () => {
     if (!sobre.classList.contains("fuera")) return;
     abajo.forEach(el => {
       if (scrollY <= 30) { el.classList.add("espera"); el.classList.remove("arriba"); }
-      else if (el.getBoundingClientRect().top < innerHeight * .84 && el.getBoundingClientRect().bottom > 0) el.classList.remove("espera", "arriba");
+      else if (el.getBoundingClientRect().top < innerHeight - 30 && el.getBoundingClientRect().bottom > 0) el.classList.remove("espera", "arriba");
     });
   };
   addEventListener("scroll", alBajar, {passive: true});
